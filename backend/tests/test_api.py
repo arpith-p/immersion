@@ -278,7 +278,6 @@ def test_interior_layout_end_to_end(client, auth):
     assert all("not set" in rep["skipped"][0]["reason"] for rep in r.json()["report"])
 
     # Architect classifies rooms (larger = living, other = bedroom) and saves.
-    rooms = sorted(ir["floors"][0]["rooms"], key=lambda x: -len(x["polygon"]))
     ir = client.get(f"/projects/{pid}/ir", headers=auth).json()["ir"]
     areas = []
     from shapely.geometry import Polygon
