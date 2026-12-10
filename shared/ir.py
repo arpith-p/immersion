@@ -24,7 +24,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from shapely.geometry import Polygon
 
-CURRENT_SCHEMA_VERSION = "0.9.0"
+CURRENT_SCHEMA_VERSION = "0.10.0"
 
 
 class Provenance(StrEnum):
@@ -151,6 +151,29 @@ class Staircase(_Strict):
     confidence: float = Field(1.0, ge=0.0, le=1.0)
 
 
+class Furniture(_Strict):
+    """A placed furniture item.
+
+    ``x``/``y`` is the footprint centre; ``rotation_deg`` is the direction (CCW from +x) the
+    item's front faces. Dimensions come from the catalog (provenance ``default``) unless the
+    architect overrides them. Automatic layout is a *suggestion*: ``placement_provenance`` is
+    ``inferred`` and ``origin`` is ``detected`` until a human moves or confirms it.
+    """
+
+    id: str
+    catalog_id: str
+    room_id: str | None = None
+    x: float
+    y: float
+    rotation_deg: float = 0.0
+    width: FloatValue
+    depth: FloatValue
+    height: FloatValue
+    placement_provenance: Provenance = Provenance.INFERRED
+    origin: Origin = Origin.DETECTED
+    confidence: float = Field(0.5, ge=0.0, le=1.0)
+
+
 class Dimension(_Strict):
     id: str
     start: Point
@@ -170,6 +193,7 @@ class Floor(_Strict):
     rooms: list[Room] = Field(default_factory=list)
     staircases: list[Staircase] = Field(default_factory=list)
     dimensions: list[Dimension] = Field(default_factory=list)
+    furniture: list[Furniture] = Field(default_factory=list)
 
 
 class ScaleInfo(_Strict):
@@ -179,7 +203,7 @@ class ScaleInfo(_Strict):
 class Metadata(_Strict):
     project_name: str = ""
     source_file_id: str | None = None
-    generator: str = "archvista"
+    generator: str = "immersion"
     created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     notes: list[str] = Field(default_factory=list)
 
@@ -303,7 +327,51 @@ def validate_integrity(ir: ArchitecturalIR) -> list[Issue]:
             if room.confidence < 0.5:
                 warn(rp, f"low-confidence room ({room.confidence:.2f}); review recommended")
 
+        issues.extend(_validate_furniture(floor, fp))
+
     return issues
+
+
+def furniture_footprint(f: Furniture) -> Polygon:
+    import math
+
+    th = math.radians(f.rotation_deg)
+    fx, fy = math.cos(th), math.sin(th)       # front axis
+    ax, ay = math.sin(th), -math.cos(th)      # width axis (right-hand of front)
+    hw, hd = f.width.value / 2, f.depth.value / 2
+    return Polygon([
+        (f.x + ax * sx * hw + fx * sy * hd, f.y + ay * sx * hw + fy * sy * hd)
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    ])
+
+
+def _validate_furniture(floor: Floor, fp: str) -> list[Issue]:
+    out: list[Issue] = []
+    room_polys = {r.id: r.shapely() for r in floor.rooms if len(r.polygon) >= 3}
+    ids: set[str] = set()
+    prints: list[tuple[Furniture, Polygon]] = []
+    for i, f in enumerate(floor.furniture):
+        p = f"{fp}.furniture[{i}]"
+        if f.id in ids:
+            out.append(Issue(level="error", path=p, message=f"duplicate furniture id {f.id!r}"))
+        ids.add(f.id)
+        if min(f.width.value, f.depth.value, f.height.value) <= 0:
+            out.append(Issue(level="error", path=p, message="dimensions must be > 0"))
+            continue
+        if f.room_id is not None and f.room_id not in room_polys:
+            out.append(Issue(level="error", path=p, message=f"unknown room {f.room_id!r}"))
+            continue
+        foot = furniture_footprint(f)
+        if f.room_id and foot.difference(room_polys[f.room_id].buffer(0.02)).area > 0.02:
+            out.append(Issue(level="warning", path=p,
+                             message="furniture extends outside its room; review placement"))
+        prints.append((f, foot))
+    for n, (a, pa) in enumerate(prints):
+        for b, pb in prints[n + 1 :]:
+            if pa.intersection(pb).area > 0.01:
+                out.append(Issue(level="warning", path=fp,
+                                 message=f"furniture {a.id!r} overlaps {b.id!r}"))
+    return out
 
 
 def assert_valid(ir: ArchitecturalIR) -> list[Issue]:
@@ -330,9 +398,18 @@ def _migrate_0_8_to_0_9(data: dict) -> dict:
     return data
 
 
+def _migrate_0_9_to_0_10(data: dict) -> dict:
+    """0.10 added ``furniture`` to floors (interior layout)."""
+    for floor in data.get("floors", []):
+        floor.setdefault("furniture", [])
+    data["schema_version"] = "0.10.0"
+    return data
+
+
 # from_version -> function producing the next version
 MIGRATIONS: dict[str, MigrationFn] = {
     "0.8.0": _migrate_0_8_to_0_9,
+    "0.9.0": _migrate_0_9_to_0_10,
 }
 
 

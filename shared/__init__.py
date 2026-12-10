@@ -1,1 +1,1 @@
-"""Shared, dependency-light contracts used by every ArchVista subsystem."""
+"""Shared, dependency-light contracts used by every Immersion subsystem."""

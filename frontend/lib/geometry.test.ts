@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addWall, removeWall, snap, wallLength } from "./geometry.ts";
+import { addWall, furnitureFootprint, removeWall, snap, wallLength } from "./geometry.ts";
 
 const base: any = {
   schema_version: "0.9.0", units: "meters", metadata: { project_name: "", notes: [] },
@@ -22,4 +22,15 @@ test("add then remove wall also removes hosted openings", () => {
 
 test("snap rounds to grid", () => {
   assert.ok(Math.abs(snap(1.23) - 1.25) < 1e-9);
+});
+
+test("furniture footprint matches backend convention (front axis = rotation)", () => {
+  const fv = (value: number) => ({ value, provenance: "default", confidence: 1 });
+  // sofa 2.0 x 0.9 at (5,5) facing +y (90 deg): width runs along x, depth along y
+  const pts = furnitureFootprint({
+    x: 5, y: 5, rotation_deg: 90, width: fv(2), depth: fv(0.9), height: fv(0.85),
+  } as any);
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 2) < 1e-9);
+  assert.ok(Math.abs(Math.max(...ys) - Math.min(...ys) - 0.9) < 1e-9);
 });

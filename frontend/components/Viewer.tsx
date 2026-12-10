@@ -58,7 +58,7 @@ export default function Viewer({ glb }: { glb: ArrayBuffer }) {
         if (disposed) return;
         scene.add(gltf.scene);
         gltf.scene.traverse((o) => {
-          if (o.name === "walls" || o.name === "glass") blockers.push(o);
+          if (["walls", "glass", "furniture", "upholstery", "fixtures"].includes(o.name)) blockers.push(o);
           if (o.name === "floors") floors.push(o);
         });
         box.setFromObject(gltf.scene);

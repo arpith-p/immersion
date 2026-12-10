@@ -1,6 +1,6 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-const TOKEN_KEY = "archvista.token";
+const TOKEN_KEY = "immersion.token";
 export const getToken = () =>
   typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY);
 export const setToken = (t: string | null) => {
@@ -68,10 +68,19 @@ export interface Room {
   id: string; name: string; name_provenance: Provenance; room_type: string; polygon: Pt[];
   origin: "detected" | "manual"; confidence: number;
 }
+export interface Furniture {
+  id: string; catalog_id: string; room_id: string | null; x: number; y: number;
+  rotation_deg: number; width: FloatValue; depth: FloatValue; height: FloatValue;
+  placement_provenance: Provenance; origin: "detected" | "manual"; confidence: number;
+}
+export interface InteriorReport {
+  room_id: string; name: string; room_type: string; placed: string[];
+  skipped: { item: string; reason: string }[];
+}
 export interface Floor {
   id: string; level: number; elevation: FloatValue; ceiling_height: FloatValue;
   floor_thickness: FloatValue; walls: Wall[]; openings: Opening[]; rooms: Room[];
-  staircases: unknown[]; dimensions: unknown[];
+  staircases: unknown[]; dimensions: unknown[]; furniture: Furniture[];
 }
 export interface IR {
   schema_version: string; units: "meters";
@@ -86,6 +95,6 @@ export interface Job {
   stage: string; error: string | null; result: Record<string, unknown> | null;
 }
 export interface IRResponse {
-  version: number; source: "detected" | "manual"; ir: IR;
+  version: number; source: "detected" | "manual" | "interior"; ir: IR;
   issues: { level: "error" | "warning"; path: string; message: string }[];
 }

@@ -16,7 +16,7 @@ venv/
 *.db
 *.sqlite3
 storage/data/
-backend/archvista.db
+backend/immersion.db
 
 # Node
 node_modules/

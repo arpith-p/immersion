@@ -39,7 +39,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-      <h1 className="mb-1">ArchVista</h1>
+      <h1 className="mb-1">Immersion</h1>
       <p className="mb-6 text-ink-soft">{mode === "login" ? "Sign in to your workspace" : "Create an architect account"}</p>
       <form onSubmit={submit} className="panel space-y-4 p-5" noValidate>
         {mode === "register" && (

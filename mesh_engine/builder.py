@@ -13,7 +13,8 @@ import numpy as np
 from shapely import constrained_delaunay_triangles
 from shapely.geometry import Polygon
 
-from shared.ir import ArchitecturalIR, Floor, Opening, Wall, assert_valid
+from shared.furniture_catalog import item as catalog_item
+from shared.ir import ArchitecturalIR, Floor, Furniture, Opening, Wall, assert_valid
 
 from .glb import MeshBuffer, write_glb
 
@@ -26,6 +27,12 @@ MATERIALS = {
     "ceilings": {"pbrMetallicRoughness": {"baseColorFactor": [0.97, 0.97, 0.97, 1.0],
                                          "metallicFactor": 0.0, "roughnessFactor": 0.95},
                  "doubleSided": True},
+    "furniture": {"pbrMetallicRoughness": {"baseColorFactor": [0.55, 0.38, 0.24, 1.0],
+                                          "metallicFactor": 0.0, "roughnessFactor": 0.6}},
+    "upholstery": {"pbrMetallicRoughness": {"baseColorFactor": [0.42, 0.48, 0.55, 1.0],
+                                           "metallicFactor": 0.0, "roughnessFactor": 0.95}},
+    "fixtures": {"pbrMetallicRoughness": {"baseColorFactor": [0.95, 0.95, 0.96, 1.0],
+                                         "metallicFactor": 0.0, "roughnessFactor": 0.25}},
     "glass": {"pbrMetallicRoughness": {"baseColorFactor": [0.6, 0.8, 0.9, 0.3],
                                       "metallicFactor": 0.0, "roughnessFactor": 0.05},
               "alphaMode": "BLEND", "doubleSided": True},
@@ -122,19 +129,37 @@ def _add_room_surfaces(floor: Floor, z_floor: float, floors: MeshBuffer, ceiling
             ceilings.add_triangle(*[(x, y, z_ceil) for x, y in reversed(pts)])
 
 
+def _add_furniture(f: Furniture, z_base: float, buffers: dict[str, MeshBuffer]) -> None:
+    cat = catalog_item(f.catalog_id)
+    th = math.radians(f.rotation_deg)
+    fx, fy = math.cos(th), math.sin(th)       # front axis
+    ax, ay = math.sin(th), -math.cos(th)      # width axis
+    w, d, h = f.width.value, f.depth.value, f.height.value
+    buf = buffers[cat.material]
+    for x0, x1, y0, y1, z0, z1 in cat.parts:
+        origin = (f.x + ax * x0 * w + fx * y0 * d, f.y + ay * x0 * w + fy * y0 * d,
+                  z_base + z0 * h)
+        buf.add_box(origin, (ax * (x1 - x0) * w, ay * (x1 - x0) * w, 0),
+                    (fx * (y1 - y0) * d, fy * (y1 - y0) * d, 0), (0, 0, (z1 - z0) * h))
+
+
 def generate_glb(ir: ArchitecturalIR) -> bytes:
     """Validate IR (raises on errors) and generate a GLB for all floors."""
     assert_valid(ir)
     walls, floors, ceilings, glass = MeshBuffer(), MeshBuffer(), MeshBuffer(), MeshBuffer()
+    furn = {k: MeshBuffer() for k in ("furniture", "upholstery", "fixtures")}
     for floor in sorted(ir.floors, key=lambda f: f.level):
         z = floor.elevation.value
         for wall in floor.walls:
             _add_wall(wall, floor, z, walls, glass)
         _add_room_surfaces(floor, z, floors, ceilings)
+        for piece in floor.furniture:
+            _add_furniture(piece, z, furn)
     return write_glb({
         "walls": (walls, MATERIALS["walls"]),
         "floors": (floors, MATERIALS["floors"]),
         "ceilings": (ceilings, MATERIALS["ceilings"]),
+        **{k: (v, MATERIALS[k]) for k, v in furn.items()},
         "glass": (glass, MATERIALS["glass"]),
     })
 

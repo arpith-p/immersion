@@ -1,4 +1,4 @@
-# ArchVista
+# Immersion
 
 AI-assisted conversion of 2D residential floor plans into editable, browser-walkable 3D models.
 

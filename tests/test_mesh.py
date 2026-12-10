@@ -90,3 +90,21 @@ def test_full_pipeline_image_to_glb():
     assert size[0] == pytest.approx(10.0 + 0.23, abs=0.35)
     assert size[1] == pytest.approx(6.0 + 0.23, abs=0.35)
     assert np.all(size > 0)
+
+
+def test_furniture_appears_in_glb_and_stays_inside_room():
+    from interior_engine.layout import furnish
+    from shared.ir import RoomType
+
+    ir = _rect_ir(4.0, 3.5)
+    ir.floors[0].rooms[0].room_type = RoomType.BEDROOM
+    bare = generate_glb(ir)
+    furnished_ir, _ = furnish(ir)
+    glb = generate_glb(furnished_ir)
+    doc, _ = read_glb(glb)
+    names = {n["name"] for n in doc["nodes"]}
+    assert {"furniture"} <= names and glb != bare
+    lo, hi = glb_bounds(glb)
+    lo0, hi0 = glb_bounds(bare)
+    assert np.allclose(lo, lo0, atol=1e-4) and np.allclose(hi, hi0, atol=1e-4)  # nothing pokes out
+    assert generate_glb(furnished_ir) == glb  # deterministic

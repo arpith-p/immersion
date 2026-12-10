@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { IR, Pt, Provenance } from "@/lib/api";
-import { addWall, bounds, removeWall, snap, wallLength } from "@/lib/geometry";
+import { FURNITURE_LABELS, addWall, bounds, furnitureFootprint, removeWall, snap, wallLength } from "@/lib/geometry";
 
 const PROV_STYLE: Record<Provenance, string> = {
   supplied: "text-accent",
@@ -21,7 +21,7 @@ export default function PlanEditor({
   ir, onChange,
 }: { ir: IR; onChange: (next: IR) => void }) {
   const floor = ir.floors[0];
-  const [selected, setSelected] = useState<{ kind: "wall" | "room" | "opening"; id: string } | null>(null);
+  const [selected, setSelected] = useState<{ kind: "wall" | "room" | "opening" | "furniture"; id: string } | null>(null);
   const [tool, setTool] = useState<Tool>("select");
   const [pending, setPending] = useState<Pt | null>(null);
 
@@ -51,6 +51,7 @@ export default function PlanEditor({
 
   const wall = selected?.kind === "wall" ? floor.walls.find((w) => w.id === selected.id) : undefined;
   const room = selected?.kind === "room" ? floor.rooms.find((r) => r.id === selected.id) : undefined;
+  const piece = selected?.kind === "furniture" ? floor.furniture?.find((x) => x.id === selected.id) : undefined;
   const opening = selected?.kind === "opening" ? floor.openings.find((o) => o.id === selected.id) : undefined;
 
   const patchFloor = (fn: (f: IR["floors"][number]) => void) => {
@@ -85,6 +86,17 @@ export default function PlanEditor({
                 fill={selected?.id === r.id ? "#2f5d6233" : "#2f5d6211"}
                 stroke="none"
                 onClick={(e) => { if (tool === "select") { e.stopPropagation(); setSelected({ kind: "room", id: r.id }); } }}
+                className="cursor-pointer"
+              />
+            ))}
+            {(floor.furniture ?? []).map((f) => (
+              <polygon
+                key={f.id}
+                points={furnitureFootprint(f).map((p) => `${p.x},${p.y}`).join(" ")}
+                fill={selected?.id === f.id ? "#2f5d6244" : "#8c959f33"}
+                stroke={f.origin === "manual" ? "#1f6feb" : "#57606a"}
+                strokeWidth={px * 1.5}
+                onClick={(e) => { if (tool === "select") { e.stopPropagation(); setSelected({ kind: "furniture", id: f.id }); } }}
                 className="cursor-pointer"
               />
             ))}
@@ -137,7 +149,7 @@ export default function PlanEditor({
         <div className="flex flex-wrap gap-4 border-t border-paper-line p-2 text-xs text-ink-soft">
           <span>— detected</span><span className="text-[#1f6feb]">— manual</span>
           <span className="text-warn">- - low confidence</span>
-          <span className="text-danger">▬ door</span><span className="text-[#1f6feb]">▬ window</span>
+          <span>▭ furniture</span><span className="text-danger">▬ door</span><span className="text-[#1f6feb]">▬ window</span>
         </div>
       </div>
 
@@ -208,6 +220,38 @@ export default function PlanEditor({
             </button>
             <button className="btn btn-danger w-full" onClick={() => { patchFloor((f) => { f.openings = f.openings.filter((x) => x.id !== opening.id); }); setSelected(null); }}>
               Delete opening
+            </button>
+          </div>
+        )}
+
+        {piece && (
+          <div className="space-y-3">
+            <h2>{FURNITURE_LABELS[piece.catalog_id] ?? piece.catalog_id}</h2>
+            <p className="text-xs text-ink-soft">
+              Suggested placement <ProvenanceTag p={piece.placement_provenance} /> · size from catalog{" "}
+              <ProvenanceTag p={piece.width.provenance} />
+            </p>
+            {(["x", "y"] as const).map((k) => (
+              <div key={k}>
+                <label className="label">{k.toUpperCase()} position (m)</label>
+                <input className="field" type="number" step="0.05" value={Number(piece[k].toFixed(3))}
+                  onChange={(e) => {
+                    const v = num(e.target.value);
+                    if (v === null) return;
+                    patchFloor((f) => {
+                      const it = f.furniture.find((x) => x.id === piece.id)!;
+                      it[k] = v; it.origin = "manual"; it.placement_provenance = "supplied"; it.confidence = 1;
+                    });
+                  }} />
+              </div>
+            ))}
+            <button className="btn w-full" onClick={() => patchFloor((f) => {
+              const it = f.furniture.find((x) => x.id === piece.id)!;
+              it.rotation_deg = (it.rotation_deg + 90) % 360;
+              it.origin = "manual"; it.placement_provenance = "supplied"; it.confidence = 1;
+            })}>Rotate 90°</button>
+            <button className="btn btn-danger w-full" onClick={() => { patchFloor((f) => { f.furniture = f.furniture.filter((x) => x.id !== piece.id); }); setSelected(null); }}>
+              Remove
             </button>
           </div>
         )}

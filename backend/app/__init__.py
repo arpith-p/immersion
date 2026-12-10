@@ -1,1 +1,1 @@
-"""ArchVista backend API."""
+"""Immersion backend API."""

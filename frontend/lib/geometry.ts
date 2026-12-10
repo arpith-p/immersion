@@ -1,4 +1,4 @@
-import type { IR, Pt, Wall } from "./api";
+import type { Furniture, IR, Pt, Wall } from "./api";
 
 export const wallLength = (w: Wall) => Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y);
 
@@ -45,3 +45,22 @@ export function addWall(ir: IR, a: Pt, b: Pt, thickness: number, height: number)
   });
   return next;
 }
+
+/** Corner points of a furniture footprint (front axis at rotation_deg, width axis to its right). */
+export function furnitureFootprint(f: Furniture): Pt[] {
+  const th = (f.rotation_deg * Math.PI) / 180;
+  const fx = Math.cos(th), fy = Math.sin(th);
+  const ax = Math.sin(th), ay = -Math.cos(th);
+  const hw = f.width.value / 2, hd = f.depth.value / 2;
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => ({
+    x: f.x + ax * sx * hw + fx * sy * hd,
+    y: f.y + ay * sx * hw + fy * sy * hd,
+  }));
+}
+
+export const FURNITURE_LABELS: Record<string, string> = {
+  bed_double: "Double bed", nightstand: "Bedside table", wardrobe: "Wardrobe", sofa: "Sofa",
+  coffee_table: "Coffee table", tv_unit: "TV unit", dining_table: "Dining table",
+  chair: "Dining chair", kitchen_base: "Base cabinet", fridge: "Refrigerator", wc: "Toilet",
+  basin: "Wash basin", shower: "Shower tray",
+};

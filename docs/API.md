@@ -7,3 +7,5 @@ Jobs: `POST /projects/{id}/analyze` (202; body: file_id, pixels_per_meter | know
 IR: `GET /projects/{id}/ir[?version=]`, `GET .../ir/versions`, `PUT .../ir` (new manual version; `base_version` guards stale edits).
 Model: `GET /projects/{id}/model[?version=]` (GLB).
 Errors: `{"error": {"code", "message", "details?"}}`. Non-owned projects return 404.
+
+Interior: `POST /projects/{id}/interior` body `{room_ids?: string[]}` -> `{version, placed, report[]}`; saves a new IR version with source `interior`.

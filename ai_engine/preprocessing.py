@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-logger = logging.getLogger("archvista.ai.preprocess")
+logger = logging.getLogger("immersion.ai.preprocess")
 
 TARGET_LONG_SIDE = 2400
 PDF_RENDER_DPI = 200

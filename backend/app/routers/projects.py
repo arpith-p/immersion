@@ -7,6 +7,7 @@ from fastapi.responses import Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from interior_engine.layout import furnish
 from shared.ir import IRValidationError, assert_valid, dump_ir, load_ir, validate_integrity
 
 from ..config import get_settings
@@ -17,6 +18,7 @@ from ..schemas import (
     AnalyzeIn,
     FileOut,
     GenerateIn,
+    InteriorIn,
     IRSaveIn,
     IRVersionOut,
     JobOut,
@@ -255,6 +257,31 @@ def save_ir(project_id: str, body: IRSaveIn, user: User = Depends(current_user),
     db.add(row)
     db.commit()
     return row
+
+
+@router.post("/projects/{project_id}/interior")
+def furnish_project(project_id: str, body: InteriorIn, user: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Suggest furniture for rooms whose type is set. Saved as a new IR version (source
+    ``interior``); manual furniture is kept, earlier versions are untouched."""
+    get_owned_project(project_id, user, db)
+    latest = db.scalars(select(IRVersion).where(IRVersion.project_id == project_id)
+                        .order_by(IRVersion.version.desc()).limit(1)).first()
+    if latest is None:
+        raise HTTPException(status_code=404, detail="No IR available yet. Run analysis first.")
+    ir = load_ir(latest.ir)
+    try:
+        assert_valid(ir)
+    except IRValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"Fix IR errors first: {exc}") from exc
+    out, report = furnish(ir, room_ids=set(body.room_ids) if body.room_ids else None)
+    placed = sum(len(r["placed"]) for r in report)
+    row = IRVersion(project_id=project_id, version=next_version(db, project_id),
+                    source="interior", note=f"Automatic interior layout ({placed} items)",
+                    ir=dump_ir(out), created_by=user.id)
+    db.add(row)
+    db.commit()
+    return {"version": row.version, "placed": placed, "report": report}
 
 
 @router.get("/projects/{project_id}/model")

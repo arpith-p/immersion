@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-logger = logging.getLogger("archvista.api")
+logger = logging.getLogger("immersion.api")
 
 
 def _body(code: str, message: str, details=None) -> dict:

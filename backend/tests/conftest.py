@@ -1,11 +1,11 @@
 import os
 import tempfile
 
-_tmp = tempfile.mkdtemp(prefix="archvista-test-")
-os.environ["ARCHVISTA_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
-os.environ["ARCHVISTA_STORAGE_DIR"] = f"{_tmp}/storage"
-os.environ["ARCHVISTA_SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789"
-os.environ["ARCHVISTA_ENV"] = "development"
+_tmp = tempfile.mkdtemp(prefix="immersion-test-")
+os.environ["IMMERSION_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["IMMERSION_STORAGE_DIR"] = f"{_tmp}/storage"
+os.environ["IMMERSION_SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789"
+os.environ["IMMERSION_ENV"] = "development"
 
 import pytest  # noqa: E402
 from app import models  # noqa: E402,F401

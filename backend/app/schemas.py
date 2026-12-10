@@ -104,3 +104,7 @@ class IRSaveIn(BaseModel):
     ir: dict
     note: str = Field("", max_length=500)
     base_version: int | None = None
+
+
+class InteriorIn(BaseModel):
+    room_ids: list[str] | None = None

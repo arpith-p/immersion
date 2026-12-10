@@ -43,7 +43,7 @@ def test_health(client):
 
 def test_migrations_run_from_clean_database(tmp_path):
     db = tmp_path / "fresh.db"
-    env = {"ARCHVISTA_DATABASE_URL": f"sqlite:///{db}", "PATH": "/usr/bin:/usr/local/bin"}
+    env = {"IMMERSION_DATABASE_URL": f"sqlite:///{db}", "PATH": "/usr/bin:/usr/local/bin"}
     out = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"],
                          cwd=Path(__file__).parents[1], env=env, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
@@ -264,3 +264,45 @@ def test_internal_errors_do_not_leak_stack_traces(client, auth, monkeypatch):
     pid = _project(client, auth)
     r = _upload(client, auth, pid)
     assert r.status_code == 500 and "secret" not in r.text and "Traceback" not in r.text
+
+
+def test_interior_layout_end_to_end(client, auth):
+    pid = _project(client, auth)
+    fid = _upload(client, auth, pid).json()["id"]
+    _analyze(client, auth, pid, fid, pixels_per_meter=PX_PER_M)
+    ir = client.get(f"/projects/{pid}/ir", headers=auth).json()["ir"]
+
+    # Before room types are set nothing is furnished and every room says why.
+    r = client.post(f"/projects/{pid}/interior", json={}, headers=auth)
+    assert r.status_code == 200 and r.json()["placed"] == 0
+    assert all("not set" in rep["skipped"][0]["reason"] for rep in r.json()["report"])
+
+    # Architect classifies rooms (larger = living, other = bedroom) and saves.
+    rooms = sorted(ir["floors"][0]["rooms"], key=lambda x: -len(x["polygon"]))
+    ir = client.get(f"/projects/{pid}/ir", headers=auth).json()["ir"]
+    areas = []
+    from shapely.geometry import Polygon
+    for room in ir["floors"][0]["rooms"]:
+        areas.append((Polygon([(p["x"], p["y"]) for p in room["polygon"]]).area, room))
+    areas.sort(key=lambda t: -t[0])
+    areas[0][1]["room_type"], areas[1][1]["room_type"] = "living", "bedroom"
+    assert client.put(f"/projects/{pid}/ir", json={"ir": ir}, headers=auth).status_code == 200
+
+    r = client.post(f"/projects/{pid}/interior", json={}, headers=auth).json()
+    assert r["placed"] >= 5
+    latest = client.get(f"/projects/{pid}/ir", headers=auth).json()
+    assert latest["source"] == "interior"
+    assert latest["ir"]["floors"][0]["furniture"]
+    assert not [i for i in latest["issues"] if i["level"] == "error"]
+
+    gen = client.post(f"/projects/{pid}/generate", json={}, headers=auth).json()
+    assert _wait(client, auth, pid, gen["id"])["status"] == "succeeded"
+    doc, _ = read_glb(client.get(f"/projects/{pid}/model", headers=auth).content)
+    assert {"furniture", "upholstery"} & {n["name"] for n in doc["nodes"]}
+
+
+def test_interior_requires_ir_and_auth(client):
+    a, b = register(client, "a@x.co"), register(client, "b@x.co")
+    pid = _project(client, a)
+    assert client.post(f"/projects/{pid}/interior", json={}, headers=a).status_code == 404
+    assert client.post(f"/projects/{pid}/interior", json={}, headers=b).status_code == 404

@@ -3,20 +3,20 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: archvista
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-archvista_dev_only}
-      POSTGRES_DB: archvista
+      POSTGRES_USER: immersion
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-immersion_dev_only}
+      POSTGRES_DB: immersion
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U archvista"]
+      test: ["CMD-SHELL", "pg_isready -U immersion"]
       interval: 5s
       retries: 10
   backend:
     build: { context: ., dockerfile: docker/backend.Dockerfile }
     env_file: [.env]
     environment:
-      ARCHVISTA_DATABASE_URL: postgresql+psycopg://archvista:${POSTGRES_PASSWORD:-archvista_dev_only}@db:5432/archvista
-      ARCHVISTA_STORAGE_DIR: /data/storage
+      IMMERSION_DATABASE_URL: postgresql+psycopg://immersion:${POSTGRES_PASSWORD:-immersion_dev_only}@db:5432/immersion
+      IMMERSION_STORAGE_DIR: /data/storage
     volumes: [storage:/data/storage]
     depends_on: { db: { condition: service_healthy } }
     ports: ["8000:8000"]

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ArchVista",
+  title: "Immersion",
   description: "Floor plan to 3D walkthrough for architects",
 };
 

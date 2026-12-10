@@ -26,7 +26,7 @@ from .. import db as dbmod
 from ..models import IRVersion, Job, Project, ProjectFile
 from ..storage import get_storage
 
-logger = logging.getLogger("archvista.jobs")
+logger = logging.getLogger("immersion.jobs")
 
 
 class StageError(Exception):
@@ -100,7 +100,7 @@ def _analyze(db, job: Job) -> dict:
     if not walls:
         raise StageError(
             "detect",
-            "No walls were detected. ArchVista v0.x supports clean, dimensioned, axis-aligned "
+            "No walls were detected. Immersion v0.x supports clean, dimensioned, axis-aligned "
             "single-floor plans.",
         )
 

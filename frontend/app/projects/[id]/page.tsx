@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import PlanEditor from "@/components/PlanEditor";
 import Shell from "@/components/Shell";
 import {
-  api, ApiError, fetchBlob, type FileRec, type IR, type IRResponse, type Job, type Project,
+  api, ApiError, fetchBlob, type FileRec, type IR, type IRResponse, type InteriorReport, type Job, type Project,
 } from "@/lib/api";
 
 const Viewer = dynamic(() => import("@/components/Viewer"), { ssr: false });
@@ -31,6 +31,7 @@ function Workspace() {
   const [draft, setDraft] = useState<IR | null>(null);
   const [dirty, setDirty] = useState(false);
   const [glb, setGlb] = useState<ArrayBuffer | null>(null);
+  const [layoutReport, setLayoutReport] = useState<InteriorReport[] | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : "Unexpected error");
@@ -122,6 +123,18 @@ function Workspace() {
       });
       await loadIR();
       setNotice("Saved as a new version");
+    } catch (err) { fail(err); }
+  }
+
+  async function furnish() {
+    setError(null); setNotice(null);
+    if (dirty) { setError("Save your corrections before suggesting furniture."); return; }
+    try {
+      const r = await api<{ version: number; placed: number; report: InteriorReport[] }>(
+        `/projects/${id}/interior`, { method: "POST", body: JSON.stringify({}) });
+      setLayoutReport(r.report);
+      await loadIR();
+      setNotice(`Suggested ${r.placed} furniture items (version ${r.version}). These are suggestions: move, rotate or remove them below.`);
     } catch (err) { fail(err); }
   }
 
@@ -222,6 +235,7 @@ function Workspace() {
             <>
               <div className="flex flex-wrap items-center gap-3">
                 <button className="btn btn-primary" disabled={!dirty} onClick={save}>Save corrections</button>
+                <button className="btn" disabled={dirty || busy || errors.length > 0} onClick={furnish}>Suggest furniture</button>
                 <button className="btn" disabled={dirty || busy || errors.length > 0} onClick={generate}>Generate 3D model</button>
                 {dirty && <span className="text-sm text-warn">Unsaved changes</span>}
                 <span className="text-sm text-ink-soft">
@@ -233,6 +247,16 @@ function Workspace() {
                   {errors.map((i, k) => <p key={`e${k}`} className="text-danger">Error · {i.message}</p>)}
                   {draft.metadata.notes.map((n, k) => <p key={`n${k}`} className="text-warn">Note · {n}</p>)}
                   {warnings.map((i, k) => <p key={`w${k}`} className="text-warn">Review · {i.message} <span className="text-ink-faint">({i.path})</span></p>)}
+                </div>
+              )}
+              {layoutReport && layoutReport.some((r) => r.skipped.length > 0) && (
+                <div className="panel space-y-1 p-3 text-sm">
+                  <h2>Interior layout notes</h2>
+                  {layoutReport.flatMap((r) => r.skipped.map((s, k) => (
+                    <p key={`${r.room_id}${k}`} className="text-warn">
+                      {r.name} ({r.room_type}) · {s.item === "*" ? "not furnished" : s.item}: {s.reason}
+                    </p>
+                  )))}
                 </div>
               )}
               <PlanEditor ir={draft} onChange={(next) => { setDraft(next); setDirty(true); }} />

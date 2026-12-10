@@ -6,11 +6,11 @@ _DEV_SECRET = "dev-only-insecure-secret-change-me"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="ARCHVISTA_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="IMMERSION_", env_file=".env", extra="ignore")
 
     env: str = "development"
     secret_key: str = _DEV_SECRET
-    database_url: str = "sqlite:///./archvista.db"
+    database_url: str = "sqlite:///./immersion.db"
     access_token_minutes: int = 60
     storage_dir: str = "./storage/data"
     max_upload_mb: int = 25
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     def validate_for_runtime(self) -> None:
         if self.is_production and self.secret_key == _DEV_SECRET:
-            raise RuntimeError("ARCHVISTA_SECRET_KEY must be set in production")
+            raise RuntimeError("IMMERSION_SECRET_KEY must be set in production")
 
 
 @lru_cache

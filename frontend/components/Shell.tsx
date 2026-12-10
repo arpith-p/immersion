@@ -21,7 +21,7 @@ export default function Shell({ children }: { children: (me: Me) => React.ReactN
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b border-paper-line bg-paper-raised px-5 py-2.5">
         <nav className="flex items-center gap-5">
-          <Link href="/dashboard" className="font-semibold">ArchVista</Link>
+          <Link href="/dashboard" className="font-semibold">Immersion</Link>
           <Link href="/dashboard" className="text-ink-soft hover:text-ink">Projects</Link>
         </nav>
         <div className="flex items-center gap-3 text-sm text-ink-soft">

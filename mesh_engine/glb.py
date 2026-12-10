@@ -106,7 +106,7 @@ def write_glb(meshes: dict[str, tuple[MeshBuffer, dict]]) -> bytes:
         raise ValueError("model contains no geometry")
 
     doc = {
-        "asset": {"version": "2.0", "generator": "ArchVista mesh_engine"},
+        "asset": {"version": "2.0", "generator": "Immersion mesh_engine"},
         "scene": 0,
         "scenes": [{"nodes": list(range(len(nodes)))}],
         "nodes": nodes,

@@ -12,9 +12,9 @@ from .routers import auth, projects
 settings = get_settings()
 settings.validate_for_runtime()
 configure_logging(settings.log_level)
-logger = logging.getLogger("archvista.api")
+logger = logging.getLogger("immersion.api")
 
-app = FastAPI(title="ArchVista API", version="0.12.0")
+app = FastAPI(title="Immersion API", version="0.12.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],

@@ -1,6 +1,6 @@
 # Roadmap & release status
 
-Current version: **0.12 (alpha). V1.0 is NOT complete.** Updated at end of this session.
+Current version: **0.13 (alpha) = 0.12 + rule-based interiors (a pulled-forward slice of 1.4). V1.0 is NOT complete.**
 
 | Ver | Status | Notes |
 |---|---|---|
@@ -16,9 +16,12 @@ Current version: **0.12 (alpha). V1.0 is NOT complete.** Updated at end of this 
 | 0.10 Procedural 3D | **Partial** | Pure-Python GLB (walls, openings, glass, floors, ceilings). **Blender automation not implemented.** |
 | 0.11 Browser viewer | Done (unverified in browser) | Orbit + first-person with collision/floor detection written and type-checked/built; no real-browser run. |
 | 0.12 Integration | Done on API level | Upload→GLB verified by API tests. Celery/Redis NOT used; FastAPI BackgroundTasks instead (jobs lost if server restarts mid-job). |
+| 1.4 (slice) | **Partial, pulled forward** | Rule-based furniture for bedroom/living/dining/kitchen/bathroom rooms whose type the architect set; 13 procedural catalog items; door zones, front clearances, no overlaps; suggestions are `inferred`, editable, manual items survive re-layout; furniture in GLB and collidable in viewer. NOT done: recognising furniture in the drawing, materials/textures, lighting fixtures, decor, replacement from catalog UI, windows-aware bed placement, non-rectangular-room tuning, visual review in a real browser. |
 | 1.0 | **Not met** | Needs real licensed residential plan acceptance test, browser E2E, ML-grade detection, door/window symbol detection. |
 
 ## Known issues / technical debt
+- Interior layout quality is only verified on rectangular rooms (top-down renders reviewed by eye + constraint tests); L-shaped or tiny rooms may skip items. Furniture is not moved when walls are edited.
+- Env vars were renamed `ARCHVISTA_*` -> `IMMERSION_*` with the app rename; update any existing `.env`.
 - Wall detection is a classical baseline: orthogonal walls of similar thickness only; interior walls
   thinner than 40% of dominant thickness are dropped; hatched/filled walls may fail.
 - Doors/windows are inferred only from gaps between collinear walls (confidence ≤0.45) and flagged for review.

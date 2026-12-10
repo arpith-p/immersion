@@ -202,9 +202,9 @@ def test_invalid_structures_rejected():
     with pytest.raises(IRValidationError):
         assert_valid(load_ir(data))
     with pytest.raises(IRValidationError):
-        load_ir({"schema_version": "0.9.0", "units": "feet", "floors": []})
+        load_ir({"schema_version": "0.10.0", "units": "feet", "floors": []})
     with pytest.raises(IRValidationError):
-        load_ir({"schema_version": "0.9.0", "floors": [], "surprise": 1})
+        load_ir({"schema_version": "0.10.0", "floors": [], "surprise": 1})
 
 
 def test_opening_beyond_wall_and_overlap_detected():
