@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-paper text-ink antialiased; font-size: 14px; }
+  h1 { @apply text-lg font-semibold; }
+  h2 { @apply text-sm font-semibold uppercase tracking-wide text-ink-soft; }
+  :focus-visible { outline: 2px solid #2f5d62; outline-offset: 2px; }
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center border border-paper-line bg-paper-raised px-3 py-1.5 text-sm font-medium hover:bg-paper disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply border-accent bg-accent text-white hover:bg-accent-hover; }
+  .btn-danger { @apply text-danger; }
+  .field { @apply w-full border border-paper-line bg-paper-raised px-2.5 py-1.5 text-sm; }
+  .panel { @apply border border-paper-line bg-paper-raised; }
+  .label { @apply mb-1 block text-xs font-medium text-ink-soft; }
+}

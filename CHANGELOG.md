@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.12.0 — end-to-end alpha (unreleased)
+- Backend: FastAPI, SQLAlchemy 2, Alembic, JWT auth (bcrypt), organizations, projects, uploads
+  (magic-byte validation, size limit, immutable originals), background jobs with stage errors.
+- AI/CV: preprocessing (PDF render, normalise, denoise, threshold, deskew, boundary, lines) and a
+  classical wall-detection baseline with precision/recall evaluation.
+- Geometry: scale calibration, door/window gap inference, corner snapping, room polygonization.
+- IR schema 0.9.0 with provenance, validation, migration (0.8.0→0.9.0), append-only versions.
+- mesh_engine: deterministic procedural walls/openings/floors/ceilings → GLB.
+- Frontend: auth, dashboard, project workspace, plan editor, Three.js viewer (orbit + walk).
